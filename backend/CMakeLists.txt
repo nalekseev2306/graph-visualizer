@@ -8,7 +8,7 @@ include_directories(include)
 
 add_executable(graph_server
     src/main.cpp
-    src/server.cpp
+    src/Server.cpp
     src/Graph.cpp
     src/DSU.cpp
     src/Interface.cpp

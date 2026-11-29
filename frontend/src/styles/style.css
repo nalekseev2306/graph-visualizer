@@ -1,0 +1,272 @@
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html,
+body {
+  height: 100%;
+  font-family: "Segoe UI", Tahoma, sans-serif;
+  font-size: var(--font-size-base);
+  background: var(--color-bg);
+  color: var(--color-text);
+}
+
+textarea {
+  background-color: var(--color-surface);
+  color: var(--color-text-muted);
+}
+
+/* Основной layout */
+.app {
+  display: flex;
+  height: 100vh;
+  width: 100vw;
+  overflow: hidden;
+}
+
+/* Левая панель (1/3) */
+.sidebar {
+  width: 33%;
+  min-width: 320px;
+  max-width: 450px;
+  display: flex;
+  flex-direction: column;
+  background: var(--color-surface);
+  border-right: 2px solid var(--color-border);
+}
+
+/* Редактор в верхней части */
+.editor-section {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  padding: 16px;
+  border-bottom: 2px solid var(--color-border);
+  min-height: 0;
+}
+
+.editor-section h2 {
+  font-size: var(--font-size-md);
+  margin-bottom: 12px;
+  color: var(--color-text-heading);
+}
+
+.graph-editor {
+  flex: 1;
+  width: 100%;
+  resize: none;
+  padding: 10px;
+  font-family: "Consolas", "Courier New", monospace;
+  font-size: var(--font-size-sm);
+  border: 1px solid var(--color-border-input);
+  border-radius: 4px;
+  outline: none;
+  min-height: 100px;
+}
+
+.graph-editor:focus {
+  border-color: var(--color-accent);
+}
+
+.editor-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+/* Задания в нижней части */
+.tasks-section {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  padding: 16px;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.tasks-section h2 {
+  font-size: var(--font-size-md);
+  margin-bottom: 12px;
+  color: var(--color-text-heading);
+}
+
+.tasks-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* Правая панель (2/3) */
+.canvas-area {
+  flex: 2;
+  position: relative;
+  background: var(--color-canvas-bg);
+  overflow: hidden;
+}
+
+#graphCanvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* Кнопки */
+.btn {
+  padding: 10px 16px;
+  border: none;
+  border-radius: 4px;
+  font-size: var(--font-size-base);
+  cursor: pointer;
+  transition:
+    background 0.2s,
+    transform 0.1s;
+  font-family: inherit;
+
+  &:active {
+    transform: scale(0.98);
+  }
+}
+
+.btn-primary {
+  background: var(--color-accent);
+  color: var(--color-surface);
+  flex: 1;
+
+  &:hover {
+    background: var(--color-accent-hover);
+  }
+}
+
+.btn-secondary {
+  background: var(--color-secondary);
+  color: var(--color-text);
+  flex: 1;
+
+  &:hover {
+    background: var(--color-secondary-hover);
+  }
+}
+
+.btn-task {
+  background: var(--color-surface);
+  color: var(--color-text);
+  border: 1px solid var(--color-border-input);
+  text-align: left;
+  padding: 12px 16px;
+
+  &:hover {
+    background: var(--color-accent-soft);
+    border-color: var(--color-accent);
+  }
+}
+
+/* Модальное окно */
+.modal {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: var(--color-overlay);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+}
+
+.modal.hidden {
+  display: none;
+}
+
+.modal-content {
+  background: var(--color-surface);
+  border-radius: 8px;
+  width: 90%;
+  max-width: 500px;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.2);
+  overflow: hidden;
+}
+
+.modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 14px 20px;
+  border-bottom: 1px solid var(--color-border-light);
+}
+
+.modal-header h3 {
+  font-size: var(--font-size-md);
+  color: var(--color-text-heading);
+}
+
+.btn-close {
+  background: none;
+  border: none;
+  font-size: var(--font-size-xl);
+  cursor: pointer;
+  color: var(--color-text-light);
+  line-height: 1;
+
+  &:hover {
+    color: var(--color-text-heading);
+  }
+}
+
+.modal-body {
+  padding: 20px;
+  min-height: 80px;
+}
+
+.modal-input label {
+  display: block;
+  margin-bottom: 8px;
+  font-size: var(--font-size-base);
+  color: var(--color-text-muted);
+}
+
+.modal-input input {
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid var(--color-border-input);
+  border-radius: 4px;
+  font-size: var(--font-size-base);
+  outline: none;
+}
+
+.modal-input input:focus {
+  border-color: var(--color-accent);
+}
+
+.modal-output p {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+  margin-bottom: 8px;
+}
+
+.modal-output pre {
+  background: var(--color-bg);
+  border: 1px solid var(--color-border);
+  border-radius: 4px;
+  padding: 12px;
+  font-family: "Consolas", monospace;
+  font-size: var(--font-size-sm);
+  white-space: pre-wrap;
+  word-break: break-word;
+  max-height: 300px;
+  overflow-y: auto;
+}
+
+.modal-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 14px 20px;
+  border-top: 1px solid var(--color-border-light);
+}
+
+.hidden {
+  display: none !important;
+}

@@ -1,12 +1,89 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="ru">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Graph Visualizer</title>
-</head>
-<body>
-  <div id="app"></div>
-  <script type="module" src="/src/main.js"></script>
-</body>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light dark" />
+    <title>Graph Visualizer</title>
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <div class="app">
+      <!-- Панель управления -->
+      <aside class="sidebar">
+        <!-- Редактор графа -->
+        <section class="editor-section">
+          <h2>Редактор графа</h2>
+          <textarea
+            id="graphEditor"
+            class="graph-editor"
+            placeholder="Введите описание графа по шаблону...&#10;Пример:&#10;1-2&#10;2-3&#10;3-1"
+          ></textarea>
+          <div class="editor-actions">
+            <button id="btn-render" class="btn btn-primary">Отрисовать</button>
+            <button id="btn-load-file" class="btn btn-secondary">
+              Загрузить из файла
+            </button>
+          </div>
+          <!-- Скрытый input для загрузки файла -->
+          <input type="file" id="file-input" accept=".txt,.graph" hidden />
+        </section>
+
+        <!-- Кнопки заданий -->
+        <section class="tasks-section">
+          <h2>Задания</h2>
+          <div class="tasks-list">
+            <button class="btn btn-task" data-task="dfs">
+              Обход в глубину (DFS)
+            </button>
+            <button class="btn btn-task" data-task="bfs">
+              Обход в ширину (BFS)
+            </button>
+            <button class="btn btn-task" data-task="shortest-path">
+              Кратчайший путь
+            </button>
+            <button class="btn btn-task" data-task="mst">
+              Минимальное остовное дерево
+            </button>
+            <button class="btn btn-task" data-task="components">
+              Компоненты связности
+            </button>
+          </div>
+        </section>
+      </aside>
+
+      <!-- Область отрисовки -->
+      <main class="canvas-area">
+        <canvas id="graphCanvas"></canvas>
+      </main>
+    </div>
+
+    <!-- Модальное окно для ввода/вывода заданий -->
+    <div id="modal" class="modal hidden">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h3 id="modal-title">Заголовок</h3>
+          <button id="modal-close" class="btn-close">&times;</button>
+        </div>
+        <div class="modal-body">
+          <div id="modal-input-area" class="modal-input hidden">
+            <label id="modal-input-label">Введите данные:</label>
+            <input type="text" id="modal-input-field" placeholder="" />
+          </div>
+          <div id="modal-output-area" class="modal-output hidden">
+            <p>Результат:</p>
+            <pre id="modal-output-text"></pre>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button id="modal-submit" class="btn btn-primary hidden">
+            Выполнить
+          </button>
+          <button id="modal-ok" class="btn btn-secondary hidden">ОК</button>
+        </div>
+      </div>
+    </div>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
 </html>

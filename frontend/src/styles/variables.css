@@ -1,0 +1,46 @@
+:root {
+  /* Основной цвет */
+  --color-bg: #f5f5f5;
+
+  /* Акцентный цвет */
+  --color-accent: #007acc;
+  --color-accent-hover: #005a9e;
+  --color-accent-soft: #f0f7ff;
+
+  /* Цвета текста */
+  --color-text: #222;
+  --color-text-heading: #333;
+  --color-text-muted: #555;
+  --color-text-light: #888;
+
+  /* Поверхности и границы */
+  --color-surface: #fff;
+  --color-canvas-bg: #fafafa;
+  --color-border: #ddd;
+  --color-border-light: #eee;
+  --color-border-input: #ccc;
+
+  /* Вторичные элементы */
+  --color-secondary: #e0e0e0;
+  --color-secondary-hover: #d0d0d0;
+
+  /* Оверлей модального окна */
+  --color-overlay: rgba(0, 0, 0, 0.4);
+
+  /* Размеры шрифтов */
+  --font-size-base: 14px;
+  --font-size-sm: 13px;
+  --font-size-md: 16px;
+  --font-size-xl: 22px;
+}
+
+/* Для настройки тем страницы */
+/* @media (prefers-color-scheme: dark) {
+	:root {
+		--color-bg: #1e1e1e;
+		--color-surface: #2d2d2d;
+		--color-text: #eee;
+		--color-text-heading: #fff;
+
+	}
+} */

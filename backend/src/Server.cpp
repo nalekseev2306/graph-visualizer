@@ -22,10 +22,23 @@ void GraphServer::start() {
         json response;
         response["nodes"] = json::array({
             {{"id", 1}, {"label", "Node A"}, {"x", 100}, {"y", 200}},
-            {{"id", 2}, {"label", "Node B"}, {"x", 300}, {"y", 150}}
+            {{"id", 2}, {"label", "Node B"}, {"x", 300}, {"y", 150}},
+            {{"id", 3}, {"label", "Node C"}, {"x", 450}, {"y", 300}},
+            {{"id", 4}, {"label", "Node D"}, {"x", 200}, {"y", 400}},
+            {{"id", 5}, {"label", "Node E"}, {"x", 350}, {"y", 500}},
+            {{"id", 6}, {"label", "Node F"}, {"x", 600}, {"y", 200}},
+            {{"id", 7}, {"label", "Node G"}, {"x", 550}, {"y", 450}}
         });
         response["edges"] = json::array({
-            {{"source", 1}, {"target", 2}}
+            {{"source", 1}, {"target", 2}},
+            {{"source", 1}, {"target", 4}},
+            {{"source", 2}, {"target", 3}},
+            {{"source", 2}, {"target", 5}},
+            {{"source", 3}, {"target", 6}},
+            {{"source", 4}, {"target", 5}},
+            {{"source", 5}, {"target", 7}},
+            {{"source", 6}, {"target", 7}},
+            {{"source", 3}, {"target", 7}}
         });
         
         res.set_content(response.dump(), "application/json");

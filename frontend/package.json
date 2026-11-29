@@ -10,5 +10,8 @@
   },
   "devDependencies": {
     "vite": "^8.4.0"
+  },
+  "dependencies": {
+    "@falkordb/canvas": "^0.4.1"
   }
 }

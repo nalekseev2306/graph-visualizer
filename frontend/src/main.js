@@ -1,24 +1,19 @@
-import './styles/style.css';
 import './styles/variables.css';
+import './styles/style.css';
 
-// import { initCanvas } from './components/canvas.js';
-// import { initEditor } from './components/editor.js';
-// import { initTasks } from './components/tasks.js';
-// import { initModal } from './components/modal.js';
+import { initCanvas, setGraphData } from './components/canvas.js';
+import { fetchGraph } from './api/graphApi.js';
 
-document.addEventListener('DOMContentLoaded', () => {
+document.addEventListener('DOMContentLoaded', async () => {
     console.log('Graph Visualizer запущен');
 
-    // Пока просто убеждаемся, что стили подгрузились
-    const canvas = document.getElementById('graphCanvas');
-    if (canvas) {
-        console.log('Canvas найден:', canvas.width, 'x', canvas.height);
-    } else {
-        console.warn('Canvas не найден!');
-    }
+    initCanvas();
 
-    // initCanvas();
-    // initEditor();
-    // initTasks();
-    // initModal();
+    try {
+        console.log('Запрос графа к серверу...');
+        const graphData = await fetchGraph();
+        setGraphData(graphData);
+    } catch (error) {
+        console.error('Не удалось загрузить граф:', error);
+    }
 });

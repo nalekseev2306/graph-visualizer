@@ -149,6 +149,9 @@ public:
     // Файлы
     bool saveToFile(const std::string& filename) const;
     bool loadFromFile(const std::string& filename);
+    bool loadFromString(const std::string& content);
+    std::string toJSON() const;
+    void clear();
 
     // Задания
     AdjacencyList getOutVertices(const std::string& name) const;

@@ -1,15 +1,61 @@
 // Проводит тестовый запрос и получаем граф
-export async function fetchGraph() {
+export async function fetchTestGraph() {
     try {
-        const response = await fetch('/api/graph');
+        const response = await fetch('/api/test-graph');
         
         if (!response.ok) {
             throw new Error(`Ошибка HTTP: ${response.status}`);
         }
-        
+
         return await response.json();
     } catch (error) {
         console.error('Ошибка при загрузке графа:', error);
         throw error;
     }
+}
+
+// Запрос на получение текущего графа
+export async function fetchGraph() {
+    const response = await fetch('/api/graph');
+
+    if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.error || 'Ошибка загрузки графа');
+    }
+
+    return await response.json();
+}
+
+// Отправить граф из textarea для парсинга
+export async function parseGraphFromText(content) {
+    const response = await fetch('/api/graph/parse', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ content })
+    });
+    
+    if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.error || 'Ошибка парсинга');
+    }
+    
+    return await response.json();
+}
+
+// Загрузить граф из файла
+export async function uploadGraphFile(file) {
+    const content = await file.text();
+    
+    const response = await fetch('/api/graph/upload', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ content })
+    });
+    
+    if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.error || 'Ошибка загрузки файла');
+    }
+    
+    return await response.json();
 }

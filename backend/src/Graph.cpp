@@ -1,11 +1,14 @@
 #include "Graph.h"
 #include "DSU.h"
+#include "json.hpp"
 
 #include <fstream>
 #include <sstream>
 #include <queue>
 #include <set>
 #include <functional>
+
+using json = nlohmann::json;
 
 
 // Константы
@@ -376,9 +379,20 @@ bool Graph::saveToFile(const std::string& filename) const {
 }
 
 bool Graph::loadFromFile(const std::string& filename) {
-    std::ifstream in(GRAPHS_DIR + filename);
+    std::ifstream in(filename);
     if (!in.is_open())
         return false;
+
+    std::string content(
+        (std::istreambuf_iterator<char>(in)),
+        std::istreambuf_iterator<char>()
+    );
+    return loadFromString(content);
+}
+
+bool Graph::loadFromString(const std::string& content) {
+    clear();
+    std::istringstream in(content);
 
     int d, w;
     size_t V = 0;
@@ -389,10 +403,6 @@ bool Graph::loadFromFile(const std::string& filename) {
     if (w != 0 && w != 1)
         return false;
 
-    for (auto& [name, v] : vertices)
-        delete v;
-    vertices.clear();
-    vertices.reserve(V);
     directed = (d != 0);
     weighted = (w != 0);
 
@@ -403,15 +413,33 @@ bool Graph::loadFromFile(const std::string& filename) {
     getline(in, line);
 
     for (std::size_t i = 0; i < V; i++) {
-        if (!getline(in, line))
+        if (!getline(in, line)) {
+            for (auto& [name, v] : vertices)
+                delete v;
+            vertices.clear();
             return false;
+        }
 
         size_t colon = line.find(':');
-        if (colon == std::string::npos)
+        if (colon == std::string::npos) {
+            for (auto& [name, v] : vertices)
+                delete v;
+            vertices.clear();
             return false;
+        }
+
         std::string name = line.substr(0, colon);
-        if (name.empty())
+        while (!name.empty() && isspace(name.back()))
+            name.pop_back();
+        while (!name.empty() && isspace(name.front()))
+            name.erase(name.begin());
+
+        if (name.empty()) {
+            for (auto& [name, v] : vertices)
+                delete v;
+            vertices.clear();
             return false;
+        }
 
         addVertex(name);
 
@@ -423,12 +451,19 @@ bool Graph::loadFromFile(const std::string& filename) {
 
             if (weighted) {
                 size_t sep = token.find(':');
-                if (sep == std::string::npos)
+                if (sep == std::string::npos) {
+                    for (auto& [name, v] : vertices)
+                        delete v;
+                    vertices.clear();
                     return false;
+                }
                 to = token.substr(0, sep);
                 try {
                     weight = std::stod(token.substr(sep + 1));
                 } catch (...) {
+                    for (auto& [name, v] : vertices)
+                        delete v;
+                    vertices.clear();
                     return false;
                 }
             } else {
@@ -440,20 +475,74 @@ bool Graph::loadFromFile(const std::string& filename) {
     }
 
     for (const auto& e : pending) {
-        if (hasEdge(e.from, e.to))
-            continue;
-        if (weighted) {
-            if (!addEdge(e.from, e.to, e.weight))
-                return false;
+        if (!hasEdge(e.from, e.to)) {
+            if (weighted) {
+                if (!addEdge(e.from, e.to, e.weight)) {
+                    for (auto& [name, v] : vertices)
+                        delete v;
+                    vertices.clear();
+                    return false;
+                }
+            } else {
+                if (!addEdge(e.from, e.to)) {
+                    for (auto& [name, v] : vertices)
+                        delete v;
+                    vertices.clear();
+                    return false;
+                }
+            }
         }
-        else
-            if (!addEdge(e.from, e.to))
-                return false;
     }
-
     return true;
 }
 
+std::string Graph::toJSON() const {
+    json j;
+    j["directed"] = directed;
+    j["weighted"] = weighted;
+
+    std::map<std::string, int> nameToId;
+    json nodes = json::array();
+    int id = 0;
+    for (const auto& [name, vertex] : vertices) {
+        nameToId[name] = id++;
+        nodes.push_back({
+            {"id", nameToId[name]},
+            {"label", name}
+        });
+    }
+
+    json edges = json::array();
+    std::set<std::pair<int, int>> seen;
+    for (const auto& [name, vertex] : vertices) {
+        int fromId = nameToId.at(name);
+        for (const auto& e : vertex->getEdges()) {
+            auto it = nameToId.find(e->getTo()->getName());
+            if (it == nameToId.end()) continue;
+            int toId = it->second;
+
+            if (!directed && fromId > toId) continue;
+            if (seen.count({fromId, toId})) continue;
+            seen.insert({fromId, toId});
+
+            json edge = {{"source", fromId}, {"target", toId}};
+            if (weighted) edge["weight"] = e->getWeight();
+            edges.push_back(edge);
+        }
+    }
+
+    j["nodes"] = nodes;
+    j["edges"] = edges;
+    return j.dump();
+}
+
+void Graph::clear() {
+    for (auto& [name, v] : vertices)
+        delete v;
+    vertices.clear();
+    directed = false;
+    weighted = false;
+}
 
 // Граф - задания
 Graph::AdjacencyList Graph::getOutVertices(const std::string& name) const {

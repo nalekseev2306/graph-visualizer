@@ -11,15 +11,7 @@ add_executable(graph_server
     src/Server.cpp
     src/Graph.cpp
     src/DSU.cpp
-    src/Interface.cpp
 )
-
-# Подключаем OpenSSL для httplib (если нужен HTTPS, для HTTP можно убрать)
-# find_package(OpenSSL)
-# if(OPENSSL_FOUND)
-#     target_link_libraries(graph_server OpenSSL::SSL OpenSSL::Crypto)
-#     target_compile_definitions(graph_server PRIVATE CPPHTTPLIB_OPENSSL_SUPPORT)
-# endif()
 
 # Для Windows: подключаем ws2_32 (Winsock)
 if(WIN32)

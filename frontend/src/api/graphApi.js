@@ -60,6 +60,7 @@ export async function uploadGraphFile(file) {
     return await response.json();
 }
 
+// Запустить задачу
 export async function runTask(taskName, params = {}) {
     const response = await fetch('/api/task', {
         method: 'POST',

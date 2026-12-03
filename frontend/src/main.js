@@ -1,6 +1,7 @@
 import './styles/variables.css';
 import './styles/style.css';
 
+import { TEST_GRAPH_CONTENT } from './utils/constants.js';
 import { initCanvas, setGraphData } from './components/canvas.js';
 import { initSidebar } from './components/sidebar.js';
 import { 
@@ -50,9 +51,12 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (!file) return;
 
         try {
+            const textContent = await file.text(); 
             const result = await uploadGraphFile(file);
             console.log('Файл загружен:', result);
             
+            graphEditor.value = textContent;
+
             const graphData = await fetchGraph();
             setGraphData(graphData);
         } catch (error) {
@@ -67,6 +71,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         console.log('Запрос к тестовому графу');
         const graphData = await fetchTestGraph();
         setGraphData(graphData);
+        graphEditor.value = TEST_GRAPH_CONTENT; 
     } catch (error) {
         console.error('Не удалось загрузить тестовый граф:', error);
     }

@@ -139,15 +139,26 @@ void GraphServer::start() {
             }
             else if (task == "getAllShortestPaths") {
                 auto paths = graph_.getAllShortestPaths();
-                result = json::array();
+                auto ordered = graph_.orderedVertices();
+                
+                json jNames = json::array();
+                for (auto* v : ordered) jNames.push_back(v->getName());
+
+                json jPaths = json::array();
                 for (const auto& row : paths) {
                     json jRow = json::array();
-                    for (double val : row) jRow.push_back(val >= Graph::INF ? "INF" : std::to_string(val));
-                    result.push_back(jRow);
+                    for (double val : row)
+                        jRow.push_back(val >= Graph::INF ? "INF" : std::to_string(val));
+                    jPaths.push_back(jRow);
                 }
+                
+                result = {{"names", jNames}, {"paths", jPaths}};
             }
             else if (task == "getFundamentalCycles" || task == "getAllNegativeCycles") {
-                auto cycles = (task == "getFundamentalCycles") ? graph_.getFundamentalCycles() : graph_.getAllNegativeCycles();
+                auto cycles =
+                    (task == "getFundamentalCycles")
+                        ? graph_.getFundamentalCycles()
+                        : graph_.getAllNegativeCycles();
                 result = json::array();
                 for (const auto& cycle : cycles) result.push_back(cycle);
             }
@@ -162,14 +173,6 @@ void GraphServer::start() {
             else if (task == "getMaxFlow") {
                 double flow = graph_.getMaxFlow(params.value("source", ""), params.value("sink", ""));
                 result = std::to_string(flow);
-            }
-            else if (task == "isIsomorphism") {
-                Graph other;
-                if (other.loadFromString(params.value("content", ""))) {
-                    result = graph_.isIsomorphism(other);
-                } else {
-                    throw std::runtime_error("Не удалось загрузить второй граф для сравнения");
-                }
             }
             else {
                 throw std::runtime_error("Неизвестная задача: " + task);

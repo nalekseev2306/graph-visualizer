@@ -50,6 +50,7 @@ const TASKS_CONFIG = {
 
 let currentTaskKey = null;
 
+// Инициализируем боковую панельку
 export function initSidebar() {
     const tasksContainer = document.getElementById('tasks-container');
     if (!tasksContainer) return;
@@ -137,9 +138,7 @@ async function handleTaskSubmit() {
         
         const result = await runTask(currentTaskKey, params);
         
-        outputText.textContent = typeof result === 'object' 
-            ? JSON.stringify(result, null, 2) 
-            : String(result);
+        outputText.textContent = formatResult(currentTaskKey, result);
         
         document.getElementById('modal-ok').classList.remove('hidden');
         
@@ -151,4 +150,75 @@ async function handleTaskSubmit() {
 
 function closeModal() {
     document.getElementById('modal').classList.add('hidden');
+}
+
+// Форматируем полученный ответ
+function formatResult(taskName, result) {
+    if (result === null || result === undefined) return "Нет данных";
+
+    switch (taskName) {
+        case 'getOutVertices':
+        case 'getNonNeighbors':
+        case 'getCenter':
+            if (Array.isArray(result) && result.length > 0) {
+                return result.join(", ");
+            }
+            return "Список пуст.";
+
+        case 'getMinimumSpanningTree':
+            if (result.length === 0) return "Граф из одной вершины без рёбер.";
+            let mstText = "Каркас минимального веса:\n";
+            let totalWeight = 0;
+            result.forEach(edge => {
+                mstText += `${edge.from} - ${edge.to} (вес: ${edge.weight})\n`;
+                totalWeight += edge.weight;
+            });
+            mstText += `\nОбщий вес каркаса: ${totalWeight}`;
+            return mstText;
+
+        case 'getFundamentalCycles':
+        case 'getAllNegativeCycles':
+            if (result.length === 0) return "Циклы отсутствуют.";
+            return result.map(cycle => cycle.join(" - ")).join("\n");
+
+        case 'getAllShortestPaths':
+            if (!result || !result.names || !result.paths) return "Некорректный ответ от сервера.";
+            
+            const names = result.names;
+            const paths = result.paths;
+            let maxWidth = 5;
+
+            // 1. Вычисляем максимальную ширину для ровных столбцов
+            names.forEach(n => { if (n.length > maxWidth) maxWidth = n.length; });
+            
+            const formattedPaths = paths.map(row => 
+                row.map(val => {
+                    const str = val === 'INF' ? 'INF' : Number(val).toFixed(2);
+                    if (str.length > maxWidth) maxWidth = str.length;
+                    return str;
+                })
+            );
+
+            let matrixText = "";
+            
+            // 2. Формируем шапку таблицы
+            let header = "".padStart(maxWidth) + " |";
+            names.forEach(n => { header += " " + n.padStart(maxWidth); });
+            matrixText += header + "\n";
+            matrixText += "-".repeat(header.length) + "\n";
+
+            // 3. Формируем строки матрицы
+            for (let i = 0; i < names.length; i++) {
+                let rowStr = names[i].padStart(maxWidth) + " |";
+                for (let j = 0; j < formattedPaths[i].length; j++) {
+                    rowStr += " " + formattedPaths[i][j].padStart(maxWidth);
+                }
+                matrixText += rowStr + "\n";
+            }
+
+            return matrixText;
+
+        default:
+            return String(result);
+    }
 }

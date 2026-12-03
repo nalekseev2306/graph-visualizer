@@ -82,8 +82,6 @@ private:
     std::vector<size_t> inDegreeMultiset() const;
     // Мультимножество весов всех рёбер
     std::vector<double> weightMultiset() const;
-    // Упорядоченный список вершин
-    AdjacencyList orderedVertices() const;
     // Есть ли ребро from -> to
     Edge* findEdge(Vertex* from, Vertex* to) const;
     // Индекс вершины в векторе
@@ -129,6 +127,7 @@ public:
     const VertexMap& getVertices() const { return vertices; }
     EdgeList getEdges() const;
     AdjacencyList buildAdjacencyList() const;
+    AdjacencyList orderedVertices() const;
 
     // Вершины
     Vertex* addVertex(const std::string& name);

@@ -78,7 +78,7 @@ void GraphServer::start() {
         }
     });
 
-    // POST /api/graph/upload — загрузка графа из содержимого файла
+    // POST /api/graph/upload
     svr.Post("/api/graph/upload", [this](const httplib::Request& req, httplib::Response& res) {
         try {
             json requestData = json::parse(req.body);
@@ -110,6 +110,81 @@ void GraphServer::start() {
         }
     });
     
+    // POST /api/task
+    svr.Post("/api/task", [this](const httplib::Request& req, httplib::Response& res) {
+        try {
+            auto reqJson = json::parse(req.body);
+            std::string task = reqJson.value("task", "");
+            json params = reqJson.value("params", json::object());
+            json result;
+
+            if (task == "getOutVertices") {
+                auto v = graph_.getOutVertices(params.value("name", ""));
+                result = json::array();
+                for (auto* vert : v) result.push_back(vert->getName());
+            } 
+            else if (task == "getNonNeighbors") {
+                auto v = graph_.getNonNeighbors(params.value("name", ""));
+                result = json::array();
+                for (auto* vert : v) result.push_back(vert->getName());
+            }
+            else if (task == "getCenter") {
+                auto v = graph_.getCenter();
+                result = json::array();
+                for (auto* vert : v) result.push_back(vert->getName());
+            }
+            else if (task == "getMinimumSpanningTree") {
+                auto mst = graph_.getMinimumSpanningTree();
+                result = json::array();
+                for (const auto& edge : mst) {
+                    result.push_back({{"from", edge.from}, {"to", edge.to}, {"weight", edge.weight}});
+                }
+            }
+            else if (task == "getAllShortestPaths") {
+                auto paths = graph_.getAllShortestPaths();
+                result = json::array();
+                for (const auto& row : paths) {
+                    json jRow = json::array();
+                    for (double val : row) jRow.push_back(val >= Graph::INF ? "INF" : std::to_string(val));
+                    result.push_back(jRow);
+                }
+            }
+            else if (task == "getFundamentalCycles" || task == "getAllNegativeCycles") {
+                auto cycles = (task == "getFundamentalCycles") ? graph_.getFundamentalCycles() : graph_.getAllNegativeCycles();
+                result = json::array();
+                for (const auto& cycle : cycles) result.push_back(cycle);
+            }
+            else if (task == "hasPathWithinLength") {
+                double resVal = graph_.hasPathWithinLength(
+                    params.value("start", ""), 
+                    params.value("end", ""), 
+                    params.value("L", 0.0)
+                );
+                result = (resVal < 0) ? "Путь не найден" : std::to_string(resVal);
+            }
+            else if (task == "getMaxFlow") {
+                double flow = graph_.getMaxFlow(params.value("source", ""), params.value("sink", ""));
+                result = std::to_string(flow);
+            }
+            else if (task == "isIsomorphism") {
+                Graph other;
+                if (other.loadFromString(params.value("content", ""))) {
+                    result = graph_.isIsomorphism(other);
+                } else {
+                    throw std::runtime_error("Не удалось загрузить второй граф для сравнения");
+                }
+            }
+            else {
+                throw std::runtime_error("Неизвестная задача: " + task);
+            }
+
+            res.set_content(json({{"status", "success"}, {"result", result}}).dump(), "application/json");
+        } catch (const std::exception& e) {
+            res.status = 400;
+            res.set_content(json({{"status", "error"}, {"message", e.what()}}).dump(), "application/json");
+        }
+    });
+
     std::cout << "Сервер запущен на http://localhost:" << port << std::endl;
     svr.listen("0.0.0.0", port);
 }

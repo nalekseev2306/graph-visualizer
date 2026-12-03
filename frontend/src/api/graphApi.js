@@ -59,3 +59,17 @@ export async function uploadGraphFile(file) {
     
     return await response.json();
 }
+
+export async function runTask(taskName, params = {}) {
+    const response = await fetch('/api/task', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ task: taskName, params })
+    });
+    
+    const data = await response.json();
+    if (!response.ok || data.status === 'error') {
+        throw new Error(data.message || 'Ошибка выполнения задачи');
+    }
+    return data.result;
+}

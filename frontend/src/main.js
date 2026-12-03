@@ -2,15 +2,21 @@ import './styles/variables.css';
 import './styles/style.css';
 
 import { initCanvas, setGraphData } from './components/canvas.js';
-import {
-    fetchTestGraph, fetchGraph,
-    parseGraphFromText, uploadGraphFile } from './api/graphApi.js';
+import { initSidebar } from './components/sidebar.js';
+import { 
+    fetchTestGraph, fetchGraph, 
+    parseGraphFromText, uploadGraphFile 
+} from './api/graphApi.js';
 
 
 document.addEventListener('DOMContentLoaded', async () => {
     console.log('Graph Visualizer запущен');
+    
+    // 1. Инициализируем Canvas и Sidebar
     initCanvas();
+    initSidebar();
 
+    // 2. Логика редактора графа
     const btnRender = document.getElementById('btn-render');
     const graphEditor = document.getElementById('graphEditor');
 
@@ -31,6 +37,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
     });
 
+    // 3. Загрузка из файла
     const btnLoadFile = document.getElementById('btn-load-file');
     const fileInput = document.getElementById('file-input');
 
@@ -55,6 +62,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         e.target.value = '';
     }); 
 
+    // 4. Загрузка тестового графа при старте
     try {
         console.log('Запрос к тестовому графу');
         const graphData = await fetchTestGraph();

@@ -241,7 +241,7 @@ textarea {
 }
 
 .modal-input input:focus {
-  border-color: var(--color-accent);
+  border-color: var(--color-accent-hover);
 }
 
 .modal-output p {

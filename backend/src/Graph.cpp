@@ -546,10 +546,13 @@ void Graph::clear() {
 
 // Граф - задания
 Graph::AdjacencyList Graph::getOutVertices(const std::string& name) const {
+    if (!directed)
+        throw std::invalid_argument("Граф неориентированный. Метод применим только к орграфам.");
+    if (!hasVertex(name))
+        throw std::invalid_argument("Вершина не найдена.");
+
     AdjacencyList res;
     const Vertex* v = getVertex(name);
-    if (v == nullptr)
-        return res;
 
     for (const Edge* e : v->getEdges()) {
         Vertex* vOut = e->getTo();
@@ -561,14 +564,16 @@ Graph::AdjacencyList Graph::getOutVertices(const std::string& name) const {
 }
 
 Graph::AdjacencyList Graph::getNonNeighbors(const std::string& name) const {
+    if (!directed)
+        throw std::invalid_argument("Граф неориентированный. Метод применим только к орграфам.");
+    if (!hasVertex(name))
+        throw std::invalid_argument("Вершина не найдена.");
+
     AdjacencyList res;
     const Vertex* v = getVertex(name);
-    if (v == nullptr)
-        return res;
-
+    
     for (const auto& [otherName, other] : vertices) {
-        if (v == other)
-            continue;
+        if (v == other) continue;
         bool neighbor = false;
         
         for (const Edge* e : v->getEdges()) {
@@ -586,9 +591,7 @@ Graph::AdjacencyList Graph::getNonNeighbors(const std::string& name) const {
                 }
             }
         }
-
-        if (!neighbor)
-            res.push_back(other);
+        if (!neighbor) res.push_back(other);
     }
 
     return res;
@@ -622,13 +625,14 @@ bool Graph::isIsomorphism(const Graph& other) const {
 }
 
 std::vector<Graph::Cycle> Graph::getFundamentalCycles() const {
-    // 1. Структуры данных для обхода
+    if (vertices.empty())
+        throw std::invalid_argument("Текущий граф пуст.");
+
     std::unordered_set<Vertex*> visited;
     std::unordered_map<Vertex*, Vertex*> parentMap;
     std::unordered_map<Vertex*, int> depthMap;
     std::vector<Cycle> cycles;
 
-    // 2. Обходим все не посещенные вершины
     for (const auto& [name, v] : vertices) {
         if (visited.find(v) == visited.end()) {
             dfsCycles(v, nullptr, 0, visited, parentMap, depthMap, cycles);
@@ -639,15 +643,17 @@ std::vector<Graph::Cycle> Graph::getFundamentalCycles() const {
 }
 
 Graph::AdjacencyList Graph::getCenter() const {
-    // 1. Инициализируем эксцентриситеты вершин
+    if (vertices.empty())
+        throw std::invalid_argument("Текущий граф пуст.");
+    if (weighted)
+        throw std::invalid_argument("Поиск центров допустим только для невзвешенных графов.");
+
     Eccentricity eccentricity;
     for (const auto& [name, v] : vertices)
         eccentricity[v] = 0;
 
-    // 2. Вычисляем эксцентриситеты
     calculateEccentricities(eccentricity);
 
-    // 3. Проверяем связность графа
     if (vertices.size() > 1)
         for (const auto& [v, ecc] : eccentricity)
             if (ecc == 0)
@@ -655,12 +661,10 @@ Graph::AdjacencyList Graph::getCenter() const {
                     "Граф несвязный. Центр определён только для связных графов."
                 );
 
-    // 4. Находим радиус
     size_t radius = INT_MAX;
     for (const auto& [v, ecc] : eccentricity)
         radius = std::min(radius, ecc);
 
-    // 5. Ищем центр графа
     AdjacencyList center;
     for (const auto& [v, ecc] : eccentricity)
         if (ecc == radius)
@@ -670,45 +674,50 @@ Graph::AdjacencyList Graph::getCenter() const {
 }
 
 Graph::MST Graph::getMinimumSpanningTree() const {
-    // 1. Собираем все рёбра в множество по весу
+    if (vertices.empty())
+        throw std::invalid_argument("Текущий граф пуст.");
+    if (!weighted)
+        throw std::invalid_argument("Граф должен быть взвешенным.");
+    if (directed)
+        throw std::invalid_argument(
+            "Алгоритм Краскала применим только к неориентированным графам."
+        );
+
     std::set<std::tuple<double, std::string, std::string>> edges;
     for (const auto& [name, v] : vertices)
         for (Edge* e : v->getEdges())
             if (name <= e->getTo()->getName())
                 edges.emplace(e->getWeight(), name, e->getTo()->getName());
 
-    // 2. Инициализируем DSU
     std::vector<std::string> names;
     names.reserve(vertices.size());
     for (const auto& [name, v] : vertices)
         names.push_back(name);
     DSU dsu(names);
 
-    // 3. Строим каркас, перебирая рёбра по возрастанию веса
     MST mst;
     mst.reserve(vertices.size() - 1);
     for (const auto& [weight, u, v] : edges)
         if (dsu.unionSets(u, v))
             mst.push_back({u, v, weight});
 
-    // 4. Проверка связности
     if (mst.size() != vertices.size() - 1)
-        throw std::invalid_argument(
-            "Граф несвязный. Невозможно построить единый каркас."
-        );
+        throw std::invalid_argument("Граф несвязный. Невозможно построить единый каркас.");
 
     return mst;
 }
 
 std::vector<std::vector<double>> Graph::getAllShortestPaths() const {
+    if (vertices.empty())
+        throw std::invalid_argument("Текущий граф пуст.");
+    if (!weighted)
+        throw std::invalid_argument("Граф должен быть взвешенным.");
+
     std::vector<std::vector<double>> res;
     size_t n = vertices.size();
-
-    // 1. Упорядоченный список смежности по именам
     AdjacencyList ordered = orderedVertices();
     res.assign(n, std::vector<double>(n, INF));
 
-    // 2. Заполняем матрицу весами рёбер
     for (size_t i = 0; i < n; i++) {
         res[i][i] = 0.0;
         for (Edge* e : ordered[i]->getEdges()) {
@@ -718,7 +727,6 @@ std::vector<std::vector<double>> Graph::getAllShortestPaths() const {
         }
     }
 
-    // 3. Алгоритм Флойда-Уоршелла
     for (size_t k = 0; k < n; k++)
         for (size_t i = 0; i < n; i++)
             for (size_t j = 0; j < n; j++)
@@ -728,11 +736,19 @@ std::vector<std::vector<double>> Graph::getAllShortestPaths() const {
     return res;
 }
 
-double Graph::hasPathWithinLength(const std::string& start,
-                                const std::string& end,
-                                double L) const {
-    if (start == end)
-        return 0.0;
+double Graph::hasPathWithinLength(
+    const std::string& start, const std::string& end, double L) const
+{
+    if (vertices.empty())
+        throw std::invalid_argument("Текущий граф пуст.");
+    if (!weighted)
+        throw std::invalid_argument("Граф должен быть взвешенным.");
+    if (!hasVertex(start) || !hasVertex(end))
+        throw std::invalid_argument("Одна или обе вершины не существуют.");
+    if (L < 0.0)
+        throw std::invalid_argument("Длина пути не может быть отрицательной.");
+
+    if (start == end) return 0.0;
 
     using State = std::pair<double, std::string>;
     std::priority_queue<State, std::vector<State>, std::greater<State>> pq;
@@ -740,7 +756,6 @@ double Graph::hasPathWithinLength(const std::string& start,
     for (const auto& [name, v] : vertices)
         dist[name] = INF;
 
-    // Алгоритм Дейкстры
     dist[start] = 0.0;
     pq.push({0.0, start});
     while (!pq.empty()) {
@@ -748,7 +763,7 @@ double Graph::hasPathWithinLength(const std::string& start,
         pq.pop();
 
         if (d > L) break;
-        if (u == end) return d <= L ? d: -1.0;
+        if (u == end) return d <= L ? d : -1.0;
         if (d > dist[u]) continue;
 
         Vertex* uVertex = vertices.at(u);
@@ -761,15 +776,18 @@ double Graph::hasPathWithinLength(const std::string& start,
             }
         }
     }
-
     return -1.0;
 }
 
 std::vector<Graph::Cycle> Graph::getAllNegativeCycles() const {
+    if (vertices.empty())
+        throw std::invalid_argument("Текущий граф пуст.");
+    if (!weighted)
+        throw std::invalid_argument("Граф должен быть взвешенным.");
+
     size_t n = vertices.size();
     AdjacencyList ordered = orderedVertices();
 
-    // 1. Алгоритм Беллмана-Форда
     std::vector<double> dist(n, 0.0);
     bool hasNegative = false;
     for (size_t i = 0; i < n; i++) {
@@ -784,8 +802,7 @@ std::vector<Graph::Cycle> Graph::getAllNegativeCycles() const {
                 if (dist[j] + w < dist[vj]) {
                     dist[vj] = dist[j] + w;
                     relaxed = true;
-                    if (i == n - 1)
-                        hasNegative = true;
+                    if (i == n - 1) hasNegative = true;
                 }
             }
         }
@@ -793,7 +810,6 @@ std::vector<Graph::Cycle> Graph::getAllNegativeCycles() const {
     }
     if (!hasNegative) return {};
 
-    // 2. Поиск всех простых циклов через dfs
     std::vector<Cycle> res;
     std::vector<size_t> path;
     std::vector<bool> inPath(n, false);
@@ -801,29 +817,31 @@ std::vector<Graph::Cycle> Graph::getAllNegativeCycles() const {
 
     for (size_t start = 0; start < n; start++) {
         path.clear();
-
         path.push_back(start);
         inPath[start] = true;
-
         dfsNegativeCycles(start, start, 0.0, path, inPath, ordered, res);
-
         inPath[start] = false;
     }
-
     return res;
 }
 
 double Graph::getMaxFlow(const std::string& source, const std::string& sink) const {
-    if (source == sink)
-        return 0.0;
+    if (vertices.empty())
+        throw std::invalid_argument("Текущий граф пуст.");
+    if (!directed)
+        throw std::invalid_argument("Граф должен быть ориентированным.");
+    if (!weighted)
+        throw std::invalid_argument("Граф должен быть взвешенным.");
+    if (!hasVertex(source) || !hasVertex(sink))
+        throw std::invalid_argument("Одна или обе вершины отсутствуют.");
 
-    // 1. Инициализация индексов
+    if (source == sink) return 0.0;
+
     AdjacencyList ordered = orderedVertices();
     size_t n = ordered.size();
     size_t srcIdx = indexOf(ordered, getVertex(source));
     size_t sinkIdx = indexOf(ordered, getVertex(sink));
 
-    // 2. Матрица остаточных пропускных способностей
     std::vector<std::vector<double>> residual(n, std::vector<double>(n, 0.0));
     for (size_t i = 0; i < n; i++) {
         for (Edge* e : ordered[i]->getEdges()) {
@@ -832,22 +850,18 @@ double Graph::getMaxFlow(const std::string& source, const std::string& sink) con
         }
     }
 
-    // 3. Алгоритм Эдмондса-Карпа (кратчайшие пути)
     double maxFlow = 0.0;
     std::vector<size_t> parent(n);
 
     while (findIncreasingPath(residual, srcIdx, sinkIdx, parent)) {
-        // находим минимальную пропускную способность на пути
         double pathFlow = INF;
         for (size_t v = sinkIdx; v != srcIdx; v = parent[v])
             pathFlow = std::min(pathFlow, residual[parent[v]][v]);
 
-        // обновляем остаточные способности
         for (size_t v = sinkIdx; v != srcIdx; v = parent[v]) {
-            residual[parent[v]][v] -= pathFlow; // прямое ребро
-            residual[v][parent[v]] += pathFlow; // обратное ребро
+            residual[parent[v]][v] -= pathFlow;
+            residual[v][parent[v]] += pathFlow;
         }
-
         maxFlow += pathFlow;
     }
 

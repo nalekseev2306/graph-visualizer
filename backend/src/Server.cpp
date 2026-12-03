@@ -18,29 +18,26 @@ void GraphServer::start() {
     });
     
     // GET /api/test-graph
-    svr.Get("/api/test-graph", [](const httplib::Request&, httplib::Response& res) {
-        json response;
-        response["nodes"] = json::array({
-            {{"id", 1}, {"label", "A"}},
-            {{"id", 2}, {"label", "B"}},
-            {{"id", 3}, {"label", "C"}},
-            {{"id", 4}, {"label", "D"}},
-            {{"id", 5}, {"label", "E"}},
-            {{"id", 6}, {"label", "F"}},
-            {{"id", 7}, {"label", "G"}}
-        });
-        response["edges"] = json::array({
-            {{"source", 1}, {"target", 2}},
-            {{"source", 1}, {"target", 4}},
-            {{"source", 2}, {"target", 3}},
-            {{"source", 2}, {"target", 5}},
-            {{"source", 3}, {"target", 6}},
-            {{"source", 4}, {"target", 5}},
-            {{"source", 5}, {"target", 7}},
-            {{"source", 6}, {"target", 7}},
-            {{"source", 3}, {"target", 7}}
-        });
-        res.set_content(response.dump(), "application/json");
+    svr.Get("/api/test-graph", [this](const httplib::Request&, httplib::Response& res) {
+        const std::string testGraphContent = 
+            "0 0 7\n"
+            "A: B D\n"
+            "B: A C E\n"
+            "C: B F G\n"
+            "D: A E\n"
+            "E: B D G\n"
+            "F: C G\n"
+            "G: C E F\n";
+
+        if (graph_.loadFromString(testGraphContent)) {
+            res.set_content(graph_.toJSON(), "application/json");
+        } else {
+            res.status = 500;
+            res.set_content(
+                json({{"error", "Не удалось загрузить тестовый граф"}}).dump(),
+                "application/json"
+            );
+        }
     });
 
     // GET /api/graph

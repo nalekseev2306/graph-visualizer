@@ -83,7 +83,6 @@ function handleTaskClick(e) {
     
     document.getElementById('modal-title').textContent = config.title;
     document.getElementById('modal-output-area').classList.add('hidden');
-    document.getElementById('modal-ok').classList.add('hidden');
     document.getElementById('modal-submit').classList.remove('hidden');
     
     // Генерация полей ввода
@@ -132,7 +131,6 @@ async function handleTaskSubmit() {
     const outputText = document.getElementById('modal-output-text');
     
     try {
-        outputText.textContent = "Выполняется...";
         outputArea.classList.remove('hidden');
         
         const result = await runTask(currentTaskKey, params);

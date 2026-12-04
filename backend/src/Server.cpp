@@ -3,6 +3,7 @@
 #include "json.hpp"
 #include <iostream>
 
+
 using json = nlohmann::json;
 
 GraphServer::GraphServer(int port_) : port(port_) {}
@@ -67,7 +68,10 @@ void GraphServer::start() {
                 res.set_content(response.dump(), "application/json");
             } else {
                 res.status = 400;
-                res.set_content(json({{"error", "Ошибка парсинга графа"}}).dump(), "application/json");
+                res.set_content(
+                    json({{"error", "Ошибка парсинга графа"}}).dump(),
+                    "application/json"
+                );
             }
         } catch (const std::exception& e) {
             res.status = 400;
@@ -82,7 +86,10 @@ void GraphServer::start() {
             
             if (!requestData.contains("content")) {
                 res.status = 400;
-                res.set_content(json({{"error", "Поле 'content' отсутствует"}}).dump(), "application/json");
+                res.set_content(
+                    json({{"error", "Поле 'content' отсутствует"}}).dump(),
+                    "application/json"
+                );
                 return;
             }
             
@@ -99,7 +106,10 @@ void GraphServer::start() {
                 res.set_content(response.dump(), "application/json");
             } else {
                 res.status = 400;
-                res.set_content(json({{"error", "Не удалось распарсить содержимое файла"}}).dump(), "application/json");
+                res.set_content(
+                    json({{"error", "Не удалось распарсить содержимое файла"}}).dump(),
+                    "application/json"
+                );
             }
         } catch (const std::exception& e) {
             res.status = 400;
@@ -133,9 +143,9 @@ void GraphServer::start() {
             else if (task == "getMinimumSpanningTree") {
                 auto mst = graph_.getMinimumSpanningTree();
                 result = json::array();
-                for (const auto& edge : mst) {
-                    result.push_back({{"from", edge.from}, {"to", edge.to}, {"weight", edge.weight}});
-                }
+                for (const auto& edge : mst)
+                    result.push_back(
+                        {{"from", edge.from}, {"to", edge.to}, {"weight", edge.weight}});
             }
             else if (task == "getAllShortestPaths") {
                 auto paths = graph_.getAllShortestPaths();
@@ -171,17 +181,24 @@ void GraphServer::start() {
                 result = (resVal < 0) ? "Путь не найден" : std::to_string(resVal);
             }
             else if (task == "getMaxFlow") {
-                double flow = graph_.getMaxFlow(params.value("source", ""), params.value("sink", ""));
+                double flow =
+                    graph_.getMaxFlow(params.value("source", ""), params.value("sink", ""));
                 result = std::to_string(flow);
             }
             else {
                 throw std::runtime_error("Неизвестная задача: " + task);
             }
 
-            res.set_content(json({{"status", "success"}, {"result", result}}).dump(), "application/json");
+            res.set_content(
+                json({{"status", "success"}, {"result", result}}).dump(),
+                "application/json"
+            );
         } catch (const std::exception& e) {
             res.status = 400;
-            res.set_content(json({{"status", "error"}, {"message", e.what()}}).dump(), "application/json");
+            res.set_content(
+                json({{"status", "error"}, {"message", e.what()}}).dump(),
+                "application/json"
+            );
         }
     });
 

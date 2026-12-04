@@ -134,17 +134,13 @@ async function handleTaskSubmit() {
     try {
         outputText.textContent = "Выполняется...";
         outputArea.classList.remove('hidden');
-        document.getElementById('modal-submit').classList.add('hidden');
         
         const result = await runTask(currentTaskKey, params);
         
         outputText.textContent = formatResult(currentTaskKey, result);
         
-        document.getElementById('modal-ok').classList.remove('hidden');
-        
     } catch (error) {
         outputText.textContent = `Ошибка: ${error.message}`;
-        document.getElementById('modal-ok').classList.remove('hidden');
     }
 }
 
@@ -182,7 +178,8 @@ function formatResult(taskName, result) {
             return result.map(cycle => cycle.join(" - ")).join("\n");
 
         case 'getAllShortestPaths':
-            if (!result || !result.names || !result.paths) return "Некорректный ответ от сервера.";
+            if (!result || !result.names || !result.paths)
+                return "Некорректный ответ от сервера.";
             
             const names = result.names;
             const paths = result.paths;

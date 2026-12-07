@@ -1,52 +1,7 @@
 import { runTask } from '../api/graphApi.js';
+import { TASKS_CONFIG } from '../utils/constants.js'
+import { highlight, highlightMST } from './canvas.js';
 
-
-// Конфигурация всех задач
-const TASKS_CONFIG = {
-    getOutVertices: { 
-        title: "Исходящие вершины", 
-        inputs: [{ id: "name", label: "Имя вершины", type: "text" }] 
-    },
-    getNonNeighbors: { 
-        title: "Несмежные вершины", 
-        inputs: [{ id: "name", label: "Имя вершины", type: "text" }] 
-    },
-    getCenter: { 
-        title: "Центр графа", 
-        inputs: [] 
-    },
-    getFundamentalCycles: { 
-        title: "Фундаментальные циклы", 
-        inputs: [] 
-    },
-    getMinimumSpanningTree: { 
-        title: "Минимальное остовное дерево", 
-        inputs: [] 
-    },
-    getAllShortestPaths: { 
-        title: "Кратчайшие пути между всеми парами вершин", 
-        inputs: [] 
-    },
-    hasPathWithinLength: { 
-        title: "Путь в пределах длины", 
-        inputs: [
-            { id: "start", label: "Начало", type: "text" },
-            { id: "end", label: "Конец", type: "text" },
-            { id: "L", label: "Макс. длина (L)", type: "number" }
-        ] 
-    },
-    getAllNegativeCycles: { 
-        title: "Отрицательные циклы", 
-        inputs: [] 
-    },
-    getMaxFlow: { 
-        title: "Максимальный поток", 
-        inputs: [
-            { id: "source", label: "Исток", type: "text" },
-            { id: "sink", label: "Сток", type: "text" }
-        ] 
-    },
-};
 
 let currentTaskKey = null;
 
@@ -131,12 +86,16 @@ async function handleTaskSubmit() {
     const outputText = document.getElementById('modal-output-text');
     
     try {
+        highlight();
         outputArea.classList.remove('hidden');
-        
         const result = await runTask(currentTaskKey, params);
-        
+        console.log('Ответ сервера:', currentTaskKey, result);
+
         outputText.textContent = formatResult(currentTaskKey, result);
-        
+
+        if (currentTaskKey === 'getMinimumSpanningTree') {
+            highlightMST(result);
+        }
     } catch (error) {
         outputText.textContent = `Ошибка: ${error.message}`;
     }

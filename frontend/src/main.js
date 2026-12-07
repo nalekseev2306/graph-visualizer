@@ -2,7 +2,7 @@ import './styles/variables.css';
 import './styles/style.css';
 
 import { TEST_GRAPH_CONTENT } from './utils/constants.js';
-import { initCanvas, setGraphData } from './components/canvas.js';
+import { initCanvas, setGraphData, highlight } from './components/canvas.js';
 import { initSidebar } from './components/sidebar.js';
 import { 
     fetchTestGraph, fetchGraph, 
@@ -33,6 +33,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             console.log('Граф загружен:', result);
             const graphData = await fetchGraph();
             setGraphData(graphData);
+            highlight();
         } catch (error) {
             alert('Ошибка: ' + error.message);
         }
@@ -59,6 +60,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
             const graphData = await fetchGraph();
             setGraphData(graphData);
+            highlight();
         } catch (error) {
             alert('Ошибка загрузки файла: ' + error.message);
         }

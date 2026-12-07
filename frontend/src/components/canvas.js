@@ -1,15 +1,18 @@
 import '@falkordb/canvas';
 import { COLORS } from '../utils/constants.js';
 
+
 let canvas = null;
 let currentData = { nodes: [], links: [] };
 let firstLoad = true;
 let isDirected = false;
 
+const edgeMap = new Map();
+
 const nodeColor = getComputedStyle(document.documentElement)
     .getPropertyValue('--color-accent').trim() || COLORS.NODE_DEFAULT;
 const linkColor = getComputedStyle(document.documentElement)
-    .getPropertyValue('--color-text-light').trim() || COLORS.EDGE_DEFAULT;
+    .getPropertyValue('--color-text').trim() || COLORS.EDGE_DEFAULT;
 
 export function initCanvas() {
     canvas = document.getElementById('graphCanvas');
@@ -59,8 +62,26 @@ export function initCanvas() {
 }
 
 function adaptData(newData) {
-    const nodes = (newData.nodes || []).map(n => ({
-        id: n.id,
+    edgeMap.clear();
+
+    const rawNodes = newData.nodes || [];
+    const rawEdges = newData.edges || [];
+
+    const labelById = new Map();
+    rawNodes.forEach(n => {
+        labelById.set(String(n.id), String(n.label ?? n.id));
+    });
+
+    const resolveLabel = (v) => {
+        if (v == null) return '';
+        if (typeof v === 'object') return String(v.label ?? v.id ?? '');
+        const key = String(v);
+        if (labelById.has(key)) return labelById.get(key);
+        return key.trim();
+    };
+
+    const nodes = rawNodes.map(n => ({
+        id: String(n.label ?? n.id),
         labels: [String(n.label ?? n.id)],
         color: nodeColor,
         visible: true,
@@ -70,14 +91,21 @@ function adaptData(newData) {
         data: { label: String(n.label ?? n.id) },
     }));
 
-    const links = (newData.edges || []).map((e, index) => {
+    const links = rawEdges.map((e, index) => {
+        const edgeId = `edge-${index}`;
+        const sLabel = resolveLabel(e.source);
+        const tLabel = resolveLabel(e.target);
+
+        edgeMap.set(`${sLabel}|${tLabel}`, edgeId);
+        edgeMap.set(`${tLabel}|${sLabel}`, edgeId);
+
         const weightText = (e.weight !== undefined && e.weight !== null) ? String(e.weight) : '';
         return {
-            id: `edge-${index}`,
+            id: edgeId,
             relationship: weightText,
             color: linkColor,
-            source: e.source,
-            target: e.target,
+            source: sLabel,
+            target: tLabel,
             visible: true,
             width: 2,
             arrowSize: isDirected ? 10 : 0,
@@ -99,4 +127,58 @@ export function setGraphData(data) {
 
 export function getCanvas() {
     return canvas;
+}
+
+export function highlight(nodeIds = [], edgeIds = []) {
+    if (!canvas) return;
+
+    const graphData = canvas.getGraphData();
+    if (!graphData) return;
+
+    graphData.nodes.forEach(n => { n.color = COLORS.NODE_DEFAULT; });
+    graphData.links.forEach(l => { l.color = COLORS.EDGE_DEFAULT; });
+
+    const nodeIdSet = new Set(nodeIds.map(String));
+    graphData.nodes.forEach(n => {
+        if (nodeIdSet.has(String(n.id))) {
+            n.color = COLORS.NODE_SELECTED;
+        }
+    });
+
+    const edgeIdSet = new Set(edgeIds.map(String));
+    graphData.links.forEach(l => {
+        if (edgeIdSet.has(String(l.id))) {
+            l.color = COLORS.EDGE_SELECTED;
+        }
+    });
+
+    canvas.refresh();
+}
+
+export function highlightMST(mstEdges = []) {
+    if (!Array.isArray(mstEdges) || mstEdges.length === 0) {
+        highlight();
+        return;
+    }
+
+    const edgeIds = [];
+    const nodeIds = new Set();
+    const notFound = [];
+
+    mstEdges.forEach(edge => {
+        const from = String(edge.from);
+        const to = String(edge.to);
+
+        nodeIds.add(edge.from);
+        nodeIds.add(edge.to);
+
+        const edgeId = edgeMap.get(`${from}|${to}`);
+        if (edgeId) {
+            edgeIds.push(edgeId);
+        } else {
+            notFound.push(`${from} - ${to}`);
+        }
+    });
+
+    highlight(Array.from(nodeIds), edgeIds);
 }

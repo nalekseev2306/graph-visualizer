@@ -1,6 +1,6 @@
 import { runTask } from '../api/graphApi.js';
 import { TASKS_CONFIG } from '../utils/constants.js'
-import { highlight, highlightMST } from './canvas.js';
+import { highlight } from './canvas.js';
 
 
 let currentTaskKey = null;
@@ -76,7 +76,7 @@ function handleTaskClick(e) {
 async function handleTaskSubmit() {
     const config = TASKS_CONFIG[currentTaskKey];
     const params = {};
-    
+
     config.inputs.forEach(input => {
         const el = document.getElementById(`task-input-${input.id}`);
         params[input.id] = input.type === 'number' ? parseFloat(el.value) : el.value;
@@ -84,17 +84,19 @@ async function handleTaskSubmit() {
 
     const outputArea = document.getElementById('modal-output-area');
     const outputText = document.getElementById('modal-output-text');
-    
+
     try {
         highlight();
         outputArea.classList.remove('hidden');
+
         const result = await runTask(currentTaskKey, params);
         console.log('Ответ сервера:', currentTaskKey, result);
 
         outputText.textContent = formatResult(currentTaskKey, result);
 
-        if (currentTaskKey === 'getMinimumSpanningTree') {
-            highlightMST(result);
+        if (currentTaskKey === 'getMinimumSpanningTree' && Array.isArray(result)) {
+            const nodeLabels = [...new Set(result.flatMap(({ from, to }) => [from, to]))];
+            highlight(nodeLabels, result);
         }
     } catch (error) {
         outputText.textContent = `Ошибка: ${error.message}`;

@@ -5,6 +5,46 @@ import { highlight } from './canvas.js';
 
 let currentTaskKey = null;
 
+const toArray = (v) => (Array.isArray(v) ? v : v == null ? [] : [v]);
+
+const HIGHLIGHT_BUILDERS = {
+    getMinimumSpanningTree: (result) => ({
+        nodes: [...new Set(result.flatMap(({ from, to }) => [from, to]))],
+        edges: result,
+    }),
+
+    getOutVertices: (result) => ({
+        nodes: toArray(result),
+        edges: [],
+    }),
+
+    getNonNeighbors: (result) => ({
+        nodes: toArray(result),
+        edges: [],
+    }),
+
+    getCenter: (result) => ({
+        nodes: toArray(result),
+        edges: [],
+    }),
+
+    getFundamentalCycles: buildFromCycles,
+    getAllNegativeCycles: buildFromCycles,
+};
+
+function buildFromCycles(cycles) {
+    const nodes = new Set();
+    const edges = [];
+    for (const cycle of cycles) {
+        if (!Array.isArray(cycle) || cycle.length < 2) continue;
+        for (const node of cycle) nodes.add(node);
+        for (let i = 0; i < cycle.length - 1; i++) {
+            edges.push({ from: cycle[i], to: cycle[i + 1] });
+        }
+    }
+    return { nodes: [...nodes], edges };
+}
+
 // Инициализируем боковую панельку
 export function initSidebar() {
     const tasksContainer = document.getElementById('tasks-container');
@@ -94,9 +134,10 @@ async function handleTaskSubmit() {
 
         outputText.textContent = formatResult(currentTaskKey, result);
 
-        if (currentTaskKey === 'getMinimumSpanningTree' && Array.isArray(result)) {
-            const nodeLabels = [...new Set(result.flatMap(({ from, to }) => [from, to]))];
-            highlight(nodeLabels, result);
+        const build = HIGHLIGHT_BUILDERS[currentTaskKey];
+        if (build && Array.isArray(result)) {
+            const { nodes, edges } = build(result);
+            highlight(nodes, edges);
         }
     } catch (error) {
         outputText.textContent = `Ошибка: ${error.message}`;

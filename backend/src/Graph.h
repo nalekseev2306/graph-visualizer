@@ -7,6 +7,8 @@
 #include <unordered_set>
 #include <algorithm>
 
+#include "json.hpp"
+using json = nlohmann::json;
 
 class Vertex;
 
@@ -47,7 +49,7 @@ public:
         return std::find(edges.begin(), edges.end(), e) != edges.end();
     }
 
-    size_t degree() const { return edges.size(); } // степень/степень исхода
+    size_t degree() const { return edges.size(); }
 };
 
 
@@ -76,38 +78,30 @@ private:
     bool weighted;
 
 private:
-    // Мультимножество исходящих степеней вершин
     std::vector<size_t> outDegreeMultiset() const;
-    // Мультимножество входящих степеней вершин
     std::vector<size_t> inDegreeMultiset() const;
-    // Мультимножество весов всех рёбер
     std::vector<double> weightMultiset() const;
-    // Есть ли ребро from -> to
     Edge* findEdge(Vertex* from, Vertex* to) const;
-    // Индекс вершины в векторе
     static size_t indexOf(const AdjacencyList& list, Vertex* v);
-    // Проверка одной перестановки, сохраняет ли отображение v1[i] -> v2[perm[i]]
     bool checkMapping(const Graph& other,
                       const AdjacencyList& v1,
                       const AdjacencyList& v2,
                       const std::vector<size_t>& perm) const;
-    // Поиск фундаментальных циклов
     void dfsCycles(Vertex* curr, Vertex* p, int d,
                    std::unordered_set<Vertex*>& visited,
                    std::unordered_map<Vertex*, Vertex*>& parentMap,
                    std::unordered_map<Vertex*, int>& depthMap,
                    std::vector<Cycle>& cycles) const;
-    // Сичтаем эксцентриситеты по ссылке
     void calculateEccentricities(Eccentricity& eccentricity) const;
-    // Поиск отрицательных циклов
     void dfsNegativeCycles(
         size_t start, size_t cur, double curWeight,
         std::vector<size_t>& path, std::vector<bool>& inPath,
         const AdjacencyList& ordered, std::vector<Cycle>& res) const;
-    // Поиск увеличиавющего пути
     static bool findIncreasingPath(
         const std::vector<std::vector<double>>& residual,
         size_t source, size_t sink, std::vector<size_t>& parent);
+
+    std::vector<MSTEdge> collectSortedEdges() const;
 
 public:
     Graph();
@@ -161,8 +155,11 @@ public:
     MST getMinimumSpanningTree() const;
     std::vector<std::vector<double>> getAllShortestPaths() const;
     double hasPathWithinLength(const std::string& start,
-                            const std::string& end,
-                            double L) const;
-    std::vector<Cycle> Graph::getAllNegativeCycles() const;
+                               const std::string& end,
+                               double L) const;
+    std::vector<Cycle> getAllNegativeCycles() const;
     double getMaxFlow(const std::string& source, const std::string& sink) const;
+
+    // Дополнительное
+    json visualizeKruskalSteps() const;
 };

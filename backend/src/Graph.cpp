@@ -680,29 +680,26 @@ Graph::MST Graph::getMinimumSpanningTree() const {
         throw std::invalid_argument("Граф должен быть взвешенным.");
     if (directed)
         throw std::invalid_argument(
-            "Алгоритм Краскала применим только к неориентированным графам."
-        );
+            "Алгоритм Краскала применим только к неориентированным графам.");
 
-    std::set<std::tuple<double, std::string, std::string>> edges;
-    for (const auto& [name, v] : vertices)
-        for (Edge* e : v->getEdges())
-            if (name <= e->getTo()->getName())
-                edges.emplace(e->getWeight(), name, e->getTo()->getName());
+    std::vector<MSTEdge> edges = collectSortedEdges();
 
     std::vector<std::string> names;
     names.reserve(vertices.size());
-    for (const auto& [name, v] : vertices)
-        names.push_back(name);
+    for (const auto& kv : vertices)
+        names.push_back(kv.first);
     DSU dsu(names);
 
     MST mst;
     mst.reserve(vertices.size() - 1);
-    for (const auto& [weight, u, v] : edges)
-        if (dsu.unionSets(u, v))
-            mst.push_back({u, v, weight});
+    for (const auto& e : edges)
+        if (dsu.unionSets(e.from, e.to))
+            mst.push_back(e);
 
     if (mst.size() != vertices.size() - 1)
-        throw std::invalid_argument("Граф несвязный. Невозможно построить единый каркас.");
+        throw std::invalid_argument(
+            "Граф несвязный. Невозможно построить единый каркас."
+        );
 
     return mst;
 }
@@ -1094,4 +1091,127 @@ bool Graph::findIncreasingPath(
         }
     }
     return false;
+}
+
+
+// Дополнительное
+namespace {
+    std::string formatNumber(double v) {
+        std::ostringstream oss;
+        oss << v;
+        return oss.str();
+    }
+}
+
+std::vector<Graph::MSTEdge> Graph::collectSortedEdges() const {
+    std::set<std::tuple<double, std::string, std::string>> edges;
+    for (const auto& [name, v] : vertices) {
+        for (Edge* e : v->getEdges()) {
+            const std::string& other = e->getTo()->getName();
+            if (name <= other)
+                edges.emplace(e->getWeight(), name, other);
+        }
+    }
+    std::vector<MSTEdge> result;
+    result.reserve(edges.size());
+    for (const auto& [weight, from, to] : edges)
+        result.push_back({from, to, weight});
+    return result;
+}
+
+json Graph::visualizeKruskalSteps() const {
+    if (vertices.empty())
+        throw std::invalid_argument("Текущий граф пуст.");
+    if (!weighted)
+        throw std::invalid_argument("Граф должен быть взвешенным.");
+    if (directed)
+        throw std::invalid_argument(
+            "Алгоритм Краскала применим только к неориентированным графам.");
+
+    std::vector<MSTEdge> edges = collectSortedEdges();
+
+    auto pack = [](const MSTEdge& e) {
+        return json{{"from", e.from}, {"to", e.to}, {"weight", e.weight}};
+    };
+    auto packVec = [&pack](const std::vector<MSTEdge>& v) {
+        json arr = json::array();
+        for (const auto& e : v) arr.push_back(pack(e));
+        return arr;
+    };
+
+    std::vector<MSTEdge> mst, rejected;
+    double total = 0.0;
+
+    std::vector<std::string> names;
+    names.reserve(vertices.size());
+    for (const auto& kv : vertices)
+        names.push_back(kv.first);
+    DSU dsu(names);
+
+    json steps = json::array();
+
+    steps.push_back({
+        {"action", "init"},
+        {"message", "Начинаем алгоритм Краскала. Рёбер: " +
+                    std::to_string(edges.size()) + "."},
+        {"mstEdges", json::array()},
+        {"rejectedEdges", json::array()},
+        {"currentEdge", nullptr},
+        {"totalWeight", 0.0}
+    });
+
+    for (const auto& e : edges) {
+        steps.push_back({
+            {"action", "consider"},
+            {"message", "Рассматриваем ребро " + e.from + "-" + e.to +
+                        " (вес " + formatNumber(e.weight) + ")"},
+            {"mstEdges", packVec(mst)},
+            {"rejectedEdges", packVec(rejected)},
+            {"currentEdge", pack(e)},
+            {"totalWeight", total}
+        });
+
+        if (dsu.unionSets(e.from, e.to)) {
+            mst.push_back(e);
+            total += e.weight;
+            steps.push_back({
+                {"action", "accept"},
+                {"message", "Ребро " + e.from + "-" + e.to +
+                            " добавлено в каркас. Общий вес: " +
+                            formatNumber(total)},
+                {"mstEdges", packVec(mst)},
+                {"rejectedEdges", packVec(rejected)},
+                {"currentEdge", pack(e)},
+                {"totalWeight", total}
+            });
+        } else {
+            rejected.push_back(e);
+            steps.push_back({
+                {"action", "reject"},
+                {"message", "Ребро " + e.from + "-" + e.to +
+                            " отклонено: создаёт цикл."},
+                {"mstEdges", packVec(mst)},
+                {"rejectedEdges", packVec(rejected)},
+                {"currentEdge", pack(e)},
+                {"totalWeight", total}
+            });
+        }
+    }
+
+    bool connected = (mst.size() + 1 == vertices.size());
+    std::string finalMsg = connected
+        ? "Готово. Каркас построен. Общий вес: " + formatNumber(total) + "."
+        : "Готово. Граф несвязный — построен минимальный остовный лес. "
+          "Общий вес: " + formatNumber(total) + ".";
+
+    steps.push_back({
+        {"action", "done"},
+        {"message", finalMsg},
+        {"mstEdges", packVec(mst)},
+        {"rejectedEdges", packVec(rejected)},
+        {"currentEdge", nullptr},
+        {"totalWeight", total}
+    });
+
+    return steps;
 }

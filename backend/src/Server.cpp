@@ -202,6 +202,31 @@ void GraphServer::start() {
         }
     });
 
+    // POST /api/visualize/kruskal
+    svr.Post("/api/visualize/kruskal", [this](const httplib::Request&, httplib::Response& res) {
+        try {
+            if (graph_.vertexCount() == 0) {
+                res.status = 404;
+                res.set_content(
+                    json({{"status", "error"}, {"message", "Граф не загружен"}}).dump(),
+                    "application/json"
+                );
+                return;
+            }
+            json steps = graph_.visualizeKruskalSteps();
+            res.set_content(
+                json({{"status", "success"}, {"result", {{"steps", steps}}}}).dump(),
+                "application/json"
+            );
+        } catch (const std::exception& e) {
+            res.status = 400;
+            res.set_content(
+                json({{"status", "error"}, {"message", e.what()}}).dump(),
+                "application/json"
+            );
+        }
+    });
+
     std::cout << "Сервер запущен на http://localhost:" << port << std::endl;
     svr.listen("0.0.0.0", port);
 }

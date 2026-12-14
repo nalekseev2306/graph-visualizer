@@ -268,7 +268,6 @@ async function startKruskalVisualization() {
 
 function ensurePlayer() {
     if (vizPlayerEl) return vizPlayerEl;
-    injectVizStyles();
 
     const el = document.createElement('div');
     el.className = 'viz-player hidden';
@@ -283,7 +282,8 @@ function ensurePlayer() {
         </div>
     `;
     el.addEventListener('click', onPlayerClick);
-    document.body.appendChild(el);
+    const canvasArea = document.querySelector('.canvas-area');
+    (canvasArea || document.body).appendChild(el);
     vizPlayerEl = el;
     return el;
 }
@@ -347,25 +347,4 @@ function updatePlayerUI() {
     const nextBtn = vizPlayerEl.querySelector('[data-action="next"]');
     if (prevBtn) prevBtn.disabled = vizIndex === 0;
     if (nextBtn) nextBtn.disabled = vizIndex >= vizSteps.length - 1;
-}
-
-function injectVizStyles() {
-    if (document.getElementById('viz-styles')) return;
-    const style = document.createElement('style');
-    style.id = 'viz-styles';
-    style.textContent = `
-        .viz-player {
-            position: fixed; bottom: 20px; left: 50%;
-            transform: translateX(-50%);
-            background: #fff; border: 1px solid #ddd; border-radius: 8px;
-            padding: 12px 16px; box-shadow: 0 4px 16px rgba(0,0,0,0.15);
-            z-index: 1000; min-width: 380px; max-width: 80vw;
-        }
-        .viz-player.hidden { display: none; }
-        .viz-message { margin-bottom: 10px; font-size: 14px; color: #222; min-height: 1.4em; }
-        .viz-controls { display: flex; gap: 8px; align-items: center; }
-        .viz-controls .btn:disabled { opacity: 0.4; cursor: not-allowed; }
-        .viz-progress { margin-left: auto; font-size: 12px; color: #666; }
-    `;
-    document.head.appendChild(style);
 }

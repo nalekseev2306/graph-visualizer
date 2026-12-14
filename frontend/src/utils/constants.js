@@ -3,6 +3,8 @@ export const COLORS = {
     NODE_SELECTED: '#ff00a6',
     EDGE_DEFAULT: '#222222',
     EDGE_SELECTED: '#d6008c',
+    EDGE_REJECTED: '#e0e0e0',
+    EDGE_CURRENT:  '#ff9500',
 };
 
 export const TEST_GRAPH_CONTENT = 

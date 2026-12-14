@@ -114,7 +114,7 @@ function adaptData(newData) {
             source: from,
             target: to,
             visible: true,
-            width: 2,
+            width: 3,
             arrowSize: isDirected ? 10 : 0,
             fontSize: 12,
             data: { weight: e.weight },
@@ -163,6 +163,48 @@ export function highlight(nodeLabels = [], edgeRefs = []) {
     });
     graphData.links.forEach(l => {
         if (edgeIds.has(String(l.id))) l.color = COLORS.EDGE_SELECTED;
+    });
+
+    canvas.refresh();
+}
+
+export function applyVisualizationStep(step) {
+    if (!canvas || !step) return;
+    const graphData = canvas.getGraphData();
+    if (!graphData) return;
+
+    graphData.nodes.forEach(n => { n.color = COLORS.NODE_DEFAULT; });
+    graphData.links.forEach(l => { l.color = COLORS.EDGE_DEFAULT; });
+
+    const mstEdgeIds = new Set();
+    const rejectedEdgeIds = new Set();
+    let currentEdgeId = null;
+    const mstNodeLabels = new Set();
+
+    for (const e of (step.mstEdges || [])) {
+        const id = findEdgeId(e.from, e.to);
+        if (id) mstEdgeIds.add(String(id));
+        mstNodeLabels.add(e.from);
+        mstNodeLabels.add(e.to);
+    }
+    for (const e of (step.rejectedEdges || [])) {
+        const id = findEdgeId(e.from, e.to);
+        if (id) rejectedEdgeIds.add(String(id));
+    }
+    if (step.currentEdge) {
+        const id = findEdgeId(step.currentEdge.from, step.currentEdge.to);
+        if (id) currentEdgeId = String(id);
+    }
+
+    graphData.nodes.forEach(n => {
+        if (mstNodeLabels.has(String(n.id))) n.color = COLORS.NODE_SELECTED;
+    });
+
+    graphData.links.forEach(l => {
+        const id = String(l.id);
+        if (mstEdgeIds.has(id)) l.color = COLORS.EDGE_SELECTED;
+        else if (rejectedEdgeIds.has(id)) l.color = COLORS.EDGE_REJECTED;
+        else if (currentEdgeId === id) l.color = COLORS.EDGE_CURRENT;
     });
 
     canvas.refresh();

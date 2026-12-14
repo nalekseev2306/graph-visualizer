@@ -74,3 +74,22 @@ export async function runTask(taskName, params = {}) {
     }
     return data.result;
 }
+
+// Запрос для визуализации алгоритма Краскала
+export async function fetchKruskalVisualization() {
+    const response = await fetch('/api/visualize/kruskal', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({}),
+    });
+    if (!response.ok) {
+        let msg = `HTTP ${response.status}`;
+        try { msg = (await response.json()).message || msg; } catch (_) {}
+        throw new Error(msg);
+    }
+    const data = await response.json();
+    if (data.status !== 'success') {
+        throw new Error(data.message || 'Ошибка визуализации');
+    }
+    return data.result;
+}

@@ -1,6 +1,6 @@
-import { runTask } from '../api/graphApi.js';
-import { TASKS_CONFIG } from '../utils/constants.js'
-import { highlight } from './canvas.js';
+import { runTask, fetchKruskalVisualization } from '../api/graphApi.js';
+import { TASKS_CONFIG } from '../utils/constants.js';
+import { highlight, applyVisualizationStep } from './canvas.js';
 
 
 let currentTaskKey = null;
@@ -67,6 +67,8 @@ export function initSidebar() {
     document.getElementById('modal-submit')?.addEventListener('click', handleTaskSubmit);
     document.getElementById('modal-close')?.addEventListener('click', closeModal);
     document.getElementById('modal-ok')?.addEventListener('click', closeModal);
+
+    ensureVizContainer();
 }
 
 // Клик по кнопке задачи
@@ -126,6 +128,7 @@ async function handleTaskSubmit() {
     const outputText = document.getElementById('modal-output-text');
 
     try {
+        hidePlayer();
         highlight();
         outputArea.classList.remove('hidden');
 
@@ -218,4 +221,151 @@ function formatResult(taskName, result) {
         default:
             return String(result);
     }
+}
+
+let vizSteps = [];
+let vizIndex = 0;
+let vizTimer = null;
+let vizPlayerEl = null;
+
+function ensureVizContainer() {
+    if (document.getElementById('viz-container')) return;
+    const anchor = document.getElementById('tasks-container');
+    if (!anchor || !anchor.parentElement) {
+        console.warn('viz: нет #tasks-container');
+        return;
+    }
+
+    const container = document.createElement('div');
+    container.id = 'viz-container';
+    container.className = 'viz-container';
+
+    const btn = document.createElement('button');
+    btn.className = 'btn btn-viz';
+    btn.textContent = 'Пошаговая визуализация Краскала';
+    btn.addEventListener('click', startKruskalVisualization);
+    container.appendChild(btn);
+
+    anchor.parentElement.insertBefore(container, anchor.nextSibling);
+}
+
+async function startKruskalVisualization() {
+    try {
+        const data = await fetchKruskalVisualization();
+        const steps = data?.steps;
+        if (!Array.isArray(steps) || steps.length === 0) {
+            alert('Сервер не вернул шаги визуализации');
+            return;
+        }
+        vizSteps = steps;
+        vizIndex = 0;
+        showPlayer();
+        applyVisualizationStep(vizSteps[0]);
+    } catch (error) {
+        alert('Ошибка визуализации: ' + error.message);
+    }
+}
+
+function ensurePlayer() {
+    if (vizPlayerEl) return vizPlayerEl;
+    injectVizStyles();
+
+    const el = document.createElement('div');
+    el.className = 'viz-player hidden';
+    el.innerHTML = `
+        <div class="viz-message"></div>
+        <div class="viz-controls">
+            <button class="btn" data-action="prev"   title="Предыдущий шаг">\<\<</button>
+            <button class="btn" data-action="play"   title="Воспроизведение">▶</button>
+            <button class="btn" data-action="next"   title="Следующий шаг">\>\></button>
+            <span class="viz-progress"></span>
+            <button class="btn" data-action="close"  title="Закрыть">✕</button>
+        </div>
+    `;
+    el.addEventListener('click', onPlayerClick);
+    document.body.appendChild(el);
+    vizPlayerEl = el;
+    return el;
+}
+
+function showPlayer() {
+    ensurePlayer().classList.remove('hidden');
+    updatePlayerUI();
+}
+
+function hidePlayer() {
+    if (!vizPlayerEl || vizPlayerEl.classList.contains('hidden')) return;
+    stopPlayback();
+    vizPlayerEl.classList.add('hidden');
+    vizSteps = [];
+    vizIndex = 0;
+    highlight();
+}
+
+function onPlayerClick(e) {
+    const action = e.target.dataset.action;
+    if (!action) return;
+    if (action === 'prev') goToStep(vizIndex - 1);
+    else if (action === 'next') goToStep(vizIndex + 1);
+    else if (action === 'play') togglePlayback();
+    else if (action === 'close') hidePlayer();
+}
+
+function goToStep(index) {
+    if (index < 0 || index >= vizSteps.length) return;
+    vizIndex = index;
+    applyVisualizationStep(vizSteps[index]);
+    updatePlayerUI();
+}
+
+function togglePlayback() {
+    if (vizTimer) { stopPlayback(); return; }
+    if (vizIndex >= vizSteps.length - 1) goToStep(0);
+    vizTimer = setInterval(() => {
+        if (vizIndex >= vizSteps.length - 1) { stopPlayback(); return; }
+        goToStep(vizIndex + 1);
+    }, 1200);
+    updatePlayerUI();
+}
+
+function stopPlayback() {
+    if (vizTimer) { clearInterval(vizTimer); vizTimer = null; }
+    updatePlayerUI();
+}
+
+function updatePlayerUI() {
+    if (!vizPlayerEl) return;
+    const step = vizSteps[vizIndex];
+    vizPlayerEl.querySelector('.viz-message').textContent = step?.message ?? '';
+    vizPlayerEl.querySelector('.viz-progress').textContent =
+        vizSteps.length ? `Шаг ${vizIndex + 1} / ${vizSteps.length}` : '';
+
+    const playBtn = vizPlayerEl.querySelector('[data-action="play"]');
+    if (playBtn) playBtn.textContent = vizTimer ? '⏸' : '▶';
+
+    const prevBtn = vizPlayerEl.querySelector('[data-action="prev"]');
+    const nextBtn = vizPlayerEl.querySelector('[data-action="next"]');
+    if (prevBtn) prevBtn.disabled = vizIndex === 0;
+    if (nextBtn) nextBtn.disabled = vizIndex >= vizSteps.length - 1;
+}
+
+function injectVizStyles() {
+    if (document.getElementById('viz-styles')) return;
+    const style = document.createElement('style');
+    style.id = 'viz-styles';
+    style.textContent = `
+        .viz-player {
+            position: fixed; bottom: 20px; left: 50%;
+            transform: translateX(-50%);
+            background: #fff; border: 1px solid #ddd; border-radius: 8px;
+            padding: 12px 16px; box-shadow: 0 4px 16px rgba(0,0,0,0.15);
+            z-index: 1000; min-width: 380px; max-width: 80vw;
+        }
+        .viz-player.hidden { display: none; }
+        .viz-message { margin-bottom: 10px; font-size: 14px; color: #222; min-height: 1.4em; }
+        .viz-controls { display: flex; gap: 8px; align-items: center; }
+        .viz-controls .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+        .viz-progress { margin-left: auto; font-size: 12px; color: #666; }
+    `;
+    document.head.appendChild(style);
 }
